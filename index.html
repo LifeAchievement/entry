@@ -109,6 +109,7 @@ const Q=[
  {t:'あなたのことを教えてください',p:[
   {id:'name',s:'お名前',k:'text',ac:'name'},
   {id:'school',s:'大学名・学部',k:'text',ph:'例：〇〇大学 経済学部'},
+  {id:'year',s:'学年',k:'one',wrap:1,o:['1年','2年','3年','4年','大学院','その他']},
   {id:'grad',s:'卒業予定',k:'text',ph:'例：2028年3月'},
   {id:'tel',s:'電話番号',k:'tel',ac:'tel',ph:'例：09012345678'},
   {id:'station',s:'最寄駅',k:'text',ph:'例：月島駅'}]},
@@ -151,7 +152,7 @@ const part=(p,solo)=>{
   const lab=solo?'':`<label class="sub" id="l-${p.id}" for="${p.id}">${p.s}${p.opt?'（任意）':''}</label>`,by=`aria-labelledby="${solo?'h':'l-'+p.id}"`;
   if(p.k==='area')return `${lab}<textarea class="txt" id="${p.id}" maxlength="1000" ${by}></textarea>`;
   if(p.k==='grid')return `<div class="opts grid" role="group" aria-label="${p.s}">${p.o.map((d,i)=>`<button type="button" data-day="${d}" aria-label="${d}曜日をまとめて選ぶ">${d}</button>${p.c.map((c,n)=>`<label><input type="checkbox" name="${p.id}" id="${p.id}-${i}-${n}" value="${d}|${c}" aria-label="${d}曜日の${c}">${c}</label>`).join('')}`).join('')}</div>`;
-  if(p.k==='one'||p.k==='many')return `${lab.replace('<label','<span').replace(/ for="[^"]*"/,'').replace('</label','</span')}<div class="opts${p.k==='many'?' many':''}" role="${p.k==='one'?'radiogroup':'group'}" ${by}>${p.o.map((o,n)=>`<label><input type="${p.k==='one'?'radio':'checkbox'}" name="${p.id}" id="${p.id}-${n}" value="${o}">${o}</label>`).join('')}</div>`;
+  if(p.k==='one'||p.k==='many')return `${lab.replace('<label','<span').replace(/ for="[^"]*"/,'').replace('</label','</span')}<div class="opts${p.k==='many'||p.wrap?' many':''}" role="${p.k==='one'?'radiogroup':'group'}" ${by}>${p.o.map((o,n)=>`<label><input type="${p.k==='one'?'radio':'checkbox'}" name="${p.id}" id="${p.id}-${n}" value="${o}">${o}</label>`).join('')}</div>`;
   return `${lab}<input class="txt" id="${p.id}" type="${p.k}" maxlength="100" ${by} placeholder="${p.ph||''}" autocomplete="${p.ac||'off'}">`;
 };
 

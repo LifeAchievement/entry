@@ -63,6 +63,7 @@ h2{font-size:clamp(22px,5vw,30px);line-height:1.4;font-weight:900;outline:0;text
 .opts{display:grid;gap:10px;margin-top:20px}
 .sub+.opts{margin-top:8px}
 .opts.many{display:flex;flex-wrap:wrap}
+.grid{grid-template-columns:52px repeat(3,minmax(0,1fr));gap:8px}.grid button{border:0;border-radius:4px;background:none;border:2px solid #d8cecb;font-weight:900;cursor:pointer}.opts.grid label{justify-content:center;padding:10px 4px}
 .opts label{position:relative;display:flex;align-items:center;min-height:54px;padding:10px 20px;border-radius:4px;background:var(--stone);font-weight:700;cursor:pointer;transition:background .15s}
 .opts label:hover{background:#e6dcd9}
 .opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -116,9 +117,8 @@ const Q=[
   {id:'from_note',s:'サイト名やSNS名など',r:'きっかけの詳細',k:'text',opt:1}]},
  {t:'応募した理由を教えてください',p:[{id:'why',s:'応募した理由',k:'area'}]},
  {t:'いつから稼働できますか？',d:'だいたいの日にちで大丈夫です。',p:[{id:'start',s:'稼働開始日',k:'date'}]},
- {t:'週に活動できる曜日と時間帯は？',d:'いくつでも選べます。',p:[
-  {id:'days',s:'活動できる曜日',k:'many',o:['月','火','水','木','金','土','日']},
-  {id:'times',s:'活動できる時間帯',k:'many',o:['午前','午後','夕方〜夜']},
+ {t:'週に活動できる曜日と時間帯は？',d:'活動できるところを全部押してください。左の曜日を押すと、その日をまとめて選べます。夜には夕方も含みます。',p:[
+  {id:'times',s:'活動できる日時',k:'grid',o:['月','火','水','木','金','土','日'],c:['午前','午後','夜']},
   {id:'when_note',s:'くわしい時間など',k:'text',opt:1,ph:'例：火曜は14時から、土日は終日'}]},
  {t:'インターンは、どのくらい続ける予定ですか？',p:[{id:'term',s:'継続予定期間',k:'one',o:['3か月未満','3〜6か月','6か月〜1年','1年以上']}]},
  {t:'今のアルバイトやインターンの状況を教えてください',d:'例：飲食店で週2日アルバイトをしています。していない場合は「なし」で大丈夫です。',p:[{id:'job',s:'アルバイト・インターンの状況',k:'area'}]},
@@ -142,12 +142,15 @@ const LIVE=/github\.io$/.test(location.hostname);
 const $=i=>document.getElementById(i),card=$('card'),intro=card.innerHTML,N=Q.length;
 let S={i:-1,a:{},edit:false},lastTap=0,timer=0;
 const RIDGE=[14, 17, 19, 24, 26, 30, 33, 35, 40, 43, 45, 50, 53, 57, 62]; // 山の稜線の高さ（登山者の位置）
-const KEY='la-entry-v2';
+const KEY='la-entry-v3';
 const keep=()=>{try{S.i>N?sessionStorage.removeItem(KEY):sessionStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const text=v=>Array.isArray(v)?v.join('、'):v||'';
+// 「月|午前」の形の回答は、「月：午前・午後」のように曜日ごとにまとめる
+const dayOf=v=>[...new Set(v.map(x=>x.split('|')[0]))];
+const text=v=>!Array.isArray(v)?v||'':v[0]?.includes('|')?dayOf(v).map(d=>d+'：'+v.filter(x=>x[0]===d).map(x=>x.split('|')[1]).join('・')).join('\n'):v.join('、');
 const part=(p,solo)=>{
   const lab=solo?'':`<label class="sub" id="l-${p.id}" for="${p.id}">${p.s}${p.opt?'（任意）':''}</label>`,by=`aria-labelledby="${solo?'h':'l-'+p.id}"`;
   if(p.k==='area')return `${lab}<textarea class="txt" id="${p.id}" maxlength="1000" ${by}></textarea>`;
+  if(p.k==='grid')return `<div class="opts grid" role="group" aria-label="${p.s}">${p.o.map((d,i)=>`<button type="button" data-day="${d}" aria-label="${d}曜日をまとめて選ぶ">${d}</button>${p.c.map((c,n)=>`<label><input type="checkbox" name="${p.id}" id="${p.id}-${i}-${n}" value="${d}|${c}" aria-label="${d}曜日の${c}">${c}</label>`).join('')}`).join('')}</div>`;
   if(p.k==='one'||p.k==='many')return `${lab.replace('<label','<span').replace(/ for="[^"]*"/,'').replace('</label','</span')}<div class="opts${p.k==='many'?' many':''}" role="${p.k==='one'?'radiogroup':'group'}" ${by}>${p.o.map((o,n)=>`<label><input type="${p.k==='one'?'radio':'checkbox'}" name="${p.id}" id="${p.id}-${n}" value="${o}">${o}</label>`).join('')}</div>`;
   return `${lab}<input class="txt" id="${p.id}" type="${p.k}" maxlength="100" ${by} placeholder="${p.ph||''}" autocomplete="${p.ac||'off'}">`;
 };
@@ -180,7 +183,7 @@ function draw(focus=true){
 function read(){
   for(const p of Q[S.i]?.p||[]){
     const c=p.o&&[...card.querySelectorAll(`[name="${p.id}"]:checked`)].map(e=>e.value);
-    S.a[p.id]=p.k==='one'?c[0]||'':p.k==='many'?c:$(p.id).value.trim();
+    S.a[p.id]=p.k==='one'?c[0]||'':p.o?c:$(p.id).value.trim();
   }
 }
 // 足りないところがあれば、その説明を返す
@@ -196,6 +199,7 @@ function send(){
   const b=card.querySelector('.go');b.disabled=true;b.textContent='送信中…';
   const d={website:$('hp').value};
   for(const k in S.a)d[k]=text(S.a[k]);
+  d.days=dayOf(S.a.times).join('、');
   const ng=()=>{b.disabled=false;b.textContent='もう一度提出する';$('err').textContent='送信できませんでした。電波の良いところで、もう一度お試しください。回答は消えていません。';scrollTo({top:0})};
   fetch(POST,{method:'POST',body:JSON.stringify(d)}).then(r=>r.json()).then(r=>{if(r.ok){S.i++;draw()}else ng()}).catch(ng);
 }
@@ -216,7 +220,10 @@ card.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='back'){read();if(S.edit){S.edit=false;S.i=N}else S.i--;draw()}
   else if(b.id==='again'){S={i:-1,a:{},edit:false};draw()}
-  else if(b.dataset.n){S.i=+b.dataset.n;S.edit=true;draw()}
+  else if(b.dataset.day){
+    const c=[...card.querySelectorAll(`[value^="${b.dataset.day}|"]`)],on=c.some(e=>!e.checked);
+    c.forEach(e=>e.checked=on);$('err').textContent='';read();keep();
+  }else if(b.dataset.n){S.i=+b.dataset.n;S.edit=true;draw()}
 });
 addEventListener('pointerup',()=>lastTap=Date.now(),true);
 addEventListener('keydown',()=>lastTap=0,true);

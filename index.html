@@ -133,9 +133,8 @@ const Q=[
  {t:'目標を達成するために、やってきたことを教えてください',d:'どんな目標に向けて、何をどのくらい続けたかを教えてください。',p:[{id:'did',s:'目標達成のためにやってきたこと',k:'area'}]},
  {t:'タバコは吸いますか？',p:[{id:'smoke',s:'タバコ',k:'one',o:['吸いません','稼働開始日までに禁煙できます','吸います']}]},
  {t:'事前に伝えておきたいことはありますか？',d:'持病や体調など、活動するうえで配慮が必要なことがあれば教えてください。安心して活動していただくために伺うもので、書かなくても大丈夫です。',p:[{id:'care',s:'事前に伝えておきたいこと',k:'area',opt:1}]},
- {t:'タトゥー・刺青について教えてください',p:[
-  {id:'tattoo',s:'今、入っていますか？',r:'タトゥー・刺青',k:'one',o:['入っていません','入っているが、服で隠れる','入っていて、見える場所にある']},
-  {id:'tattoo_plan',s:'今後、入れる予定はありますか？',r:'今後入れる予定',k:'one',o:['ありません','あります']}]}
+ {t:'タトゥー・刺青について',d:'弊社では、お客様やお取引先への印象を大切にしているため、タトゥー・刺青が入っている方の採用は行っておりません。あらかじめご了承ください。',p:[
+  {id:'tattoo',s:'現在入っている、または今後入れる予定はありますか？',r:'タトゥー・刺青（今後の予定も含む）',show:1,k:'one',o:['はい（あります）','いいえ（ありません）']}]}
 ];
 // ▲ ここまで
 const POST='https://script.google.com/macros/s/AKfycbyVMQCO82_j97ztrvUgPDhlSvDfqLDQkdpYz3OF_r3NS-zAGPT9-QDigJCnvl15hZ4vsg/exec';
@@ -164,7 +163,7 @@ function draw(focus=true){
   $('bar').hidden=i<0||i>=N;
   if(q){
     $('count').textContent=`${i+1} / ${N}`;
-    card.innerHTML=`<h2 id="h" tabindex="-1">${q.t}</h2>${q.d?`<p>${q.d}</p>`:''}${q.p.map(p=>part(p,q.p.length===1)).join('')}<p class="err" id="err" role="alert"></p>
+    card.innerHTML=`<h2 id="h" tabindex="-1">${q.t}</h2>${q.d?`<p>${q.d}</p>`:''}${q.p.map(p=>part(p,q.p.length===1&&!p.show)).join('')}<p class="err" id="err" role="alert"></p>
       <div class="nav"><button class="back" type="button" id="back">もどる</button><button class="go" type="submit">${S.edit?'確認にもどる':'つぎへ'}</button></div>`;
     for(const p of q.p){
       const a=S.a[p.id];
